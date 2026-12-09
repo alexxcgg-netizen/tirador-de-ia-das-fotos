@@ -296,7 +296,9 @@ final class LabTests: XCTestCase {
             // Como o modo SUPER ZOOM: pelo menos 10, e toda foto nítida entra
             let out = Developer.superResolution(frames, options: options(.neutro), keep: 10)
             dlog("\(name) super resolução: \(Diagnostics.ms(since: t0))")
-            let opts = options(.neutro)
+            var opts = options(.neutro)
+            // Mesmo caminho do SUPER ZOOM (revelado em faixas, sem cena inteligente): a régua não pode ganhar limpeza que ele não tem
+            opts.smartScene = false
             let crop = CGRect(x: e.midX - 300, y: e.midY - 300, width: 600, height: 600)
             let originalCrop = Developer.developed(truth, options: opts).0.cropped(to: crop)
             save(originalCrop, "superres/\(name)_0_original", maxSide: 600)

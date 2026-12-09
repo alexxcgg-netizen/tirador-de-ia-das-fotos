@@ -159,15 +159,22 @@ extension Developer {
         }
         if parts.skinShare + parts.skyShare + parts.flatShare > 0.003 {
             let noise = measuredNoise(image)
-            // Pele e liso: tira o chuvisco abaixo do ruído medido; poro, barba e sobrancelha passam
-            let clean = lumaDenoise(image, strength: 1.0, noise: noise)
-            out = clean.applyingFilter("CIBlendWithMask", parameters: [
-                kCIInputBackgroundImageKey: out, kCIInputMaskImageKey: weighted(0.85, 0, 0.5)]).cropped(to: e)
+            // Quanto limpar pelo ruído medido: foto limpa (0,0003–0,0011 no laboratório) não perde detalhe fino nenhum.
+            // A cópia pequena não vê o detalhe de 1 px: sem esse freio, "liso" apagava a textura fina da foto de dia
+            let x = min(max((noise - 0.0012) / (0.004 - 0.0012), 0), 1)
+            let q = CGFloat(x * x * (3 - 2 * x))
+            dlog(String(format: "Cena inteligente: ruído %.4f · limpeza %.2f", noise, Double(q)))
+            if q > 0.02 {
+                // Pele e liso: tira o chuvisco abaixo do ruído medido; poro, barba e sobrancelha passam
+                let clean = lumaDenoise(image, strength: 1.0, noise: noise)
+                out = clean.applyingFilter("CIBlendWithMask", parameters: [
+                    kCIInputBackgroundImageKey: out, kCIInputMaskImageKey: weighted(0.85 * q, 0, 0.5 * q)]).cropped(to: e)
+            }
             if parts.skyShare > 0.003 {
                 // Céu: brilho e cor bem limpos (céu não tem detalhe fino que valha o chuvisco)
                 let sky = nightDenoise(lumaDenoise(image, strength: 1.6, noise: noise), strength: 0.5)
                 out = sky.applyingFilter("CIBlendWithMask", parameters: [
-                    kCIInputBackgroundImageKey: out, kCIInputMaskImageKey: weighted(0, 1, 0)]).cropped(to: e)
+                    kCIInputBackgroundImageKey: out, kCIInputMaskImageKey: weighted(0, 0.35 + 0.65 * q, 0)]).cropped(to: e)
             }
         }
         if let eyes = parts.eyes {

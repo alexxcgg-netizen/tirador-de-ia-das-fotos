@@ -899,6 +899,10 @@ enum Developer {
         opts.zoom = 1
         _ = finish(enhanced(tiny), options: opts)
         _ = finish(nightDenoise(tiny, strength: 0.5), options: opts)
+        // Cena inteligente: o primeiro uso do Vision carrega os modelos do Neural Engine (lento): aqui, não na 1ª foto
+        if options.smartScene {
+            _ = sceneParts(CIImage(color: CIColor(red: 0.2, green: 0.18, blue: 0.15)).cropped(to: CGRect(x: 0, y: 0, width: 320, height: 240)))
+        }
         dlog("Revelação aquecida: \(Diagnostics.ms(since: t0))")
     }
 
