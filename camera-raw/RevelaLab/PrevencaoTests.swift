@@ -1408,7 +1408,8 @@ final class PrevencaoTests: XCTestCase {
     func testP13CenaInteligente() {
         guard let url = firstRaw(), let base = scene(url, width: 1600, height: 1200) else { return }
         let e = base.extent
-        let noisy = Developer.materialize(Developer.add(base, sensorNoise(e, seed: 1300, amplitude: 0.03)).cropped(to: e), extent: e)
+        // Céu chuviscado de verdade: com 0,03 a limpeza da Apple (imitada no feed) já deixava o céu limpo pela régua do app
+        let noisy = Developer.materialize(Developer.add(base, sensorNoise(e, seed: 1300, amplitude: 0.1)).cropped(to: e), extent: e)
             .settingProperties(isoProps(640))
         if let parts = Developer.sceneParts(noisy) {
             savePNG(parts.mask, "cena/mascara")

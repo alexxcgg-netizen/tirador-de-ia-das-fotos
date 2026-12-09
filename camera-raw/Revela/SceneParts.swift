@@ -217,16 +217,16 @@ extension Developer {
                     kCIInputBackgroundImageKey: out, kCIInputMaskImageKey: weighted(0.85 * q, 0, 0.5 * q)]).cropped(to: e)
             }
         }
-        // Céu: o ruído medido no PRÓPRIO céu (liso, a medida é limpa) decide. Sem detalhe fino a perder, limpa com menos
-        // ruído que a pele e o liso (o centro da foto, com água e árvore, dizia "limpa" com o céu chuviscado)
+        // Céu: o ruído medido no PRÓPRIO céu (liso, a medida é limpa) decide (o centro da foto, com água e árvore, dizia
+        // "limpa" com o céu chuviscado). Céu pouco ruidoso fica como está: o laboratório da FOTO (céu 0,0027) perdia detalhe
         if parts.skyShare > 0.003, let skyRect = parts.skyRect {
             let skyOnly = image.cropped(to: skyRect)
             let skyNoise = measuredNoise(skyOnly)
-            let xs = min(max((skyNoise - 0.0006) / (0.002 - 0.0006), 0), 1)
+            let xs = min(max((skyNoise - 0.0015) / (0.004 - 0.0015), 0), 1)
             let qs = CGFloat(xs * xs * (3 - 2 * xs))
             dlog(String(format: "Cena inteligente: ruído do céu %.4f · limpeza %.2f", skyNoise, Double(qs)))
             if qs > 0.02 {
-                let cleaned = nightDenoise(lumaDenoise(skyOnly, strength: 1.6, noise: skyNoise), strength: 0.5)
+                let cleaned = nightDenoise(lumaDenoise(skyOnly, strength: 1.3, noise: skyNoise), strength: 0.4)
                 let sky = cleaned.cropped(to: skyRect).composited(over: out).cropped(to: e)
                 out = sky.applyingFilter("CIBlendWithMask", parameters: [
                     kCIInputBackgroundImageKey: out, kCIInputMaskImageKey: weighted(0, qs, 0)]).cropped(to: e)
