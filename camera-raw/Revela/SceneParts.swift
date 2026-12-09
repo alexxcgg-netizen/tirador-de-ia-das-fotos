@@ -15,6 +15,10 @@ extension Developer {
         let skinShare: Float
         let skyShare: Float
         let flatShare: Float
+        /// Onde há pele/liso e onde há céu (com margem, na cena): a limpeza só é calculada aí (48 MP inteiros estouravam
+        /// a memória da GPU no laboratório)
+        let cleanRect: CGRect?
+        let skyRect: CGRect?
         let faces: Int
         /// O Vision respondeu (no simulador pode não ter Neural Engine: aí só céu e áreas lisas)
         let neural: Bool
@@ -123,7 +127,36 @@ extension Developer {
         guard let raw = partsKernel.apply(extent: sr, arguments: [small, texture, person ?? black,
                                                                   CIVector(x: 0, y: 0, z: sr.width, w: sr.height)]) else { return nil }
         let feathered = materialize(raw.clampedToExtent().applyingGaussianBlur(sigma: 2).cropped(to: sr), extent: sr)
-        let share = channelMeans(feathered, sr)
+        // Partes na CPU (768 px, ~7 MB): quanto de cada uma e o retângulo de cada uma
+        let w = Int(sr.width), h = Int(sr.height)
+        var px = [Float](repeating: 0, count: w * h * 4)
+        gpu.render(feathered, toBitmap: &px, rowBytes: w * 16, bounds: sr, format: .RGBAf, colorSpace: nil)
+        var sum: (Float, Float, Float) = (0, 0, 0)
+        var cleanBox = (minX: w, minY: h, maxX: -1, maxY: -1), skyBox = (minX: w, minY: h, maxX: -1, maxY: -1)
+        let topFirst = firstBitmapRowIsTop
+        for row in 0..<h {
+            let y = topFirst ? h - 1 - row : row
+            for x in 0..<w {
+                let i = (row * w + x) * 4
+                let r = px[i].isFinite ? px[i] : 0, g = px[i + 1].isFinite ? px[i + 1] : 0, b = px[i + 2].isFinite ? px[i + 2] : 0
+                sum.0 += r; sum.1 += g; sum.2 += b
+                if r > 0.03 || b > 0.03 {
+                    cleanBox = (min(cleanBox.minX, x), min(cleanBox.minY, y), max(cleanBox.maxX, x), max(cleanBox.maxY, y))
+                }
+                if g > 0.03 {
+                    skyBox = (min(skyBox.minX, x), min(skyBox.minY, y), max(skyBox.maxX, x), max(skyBox.maxY, y))
+                }
+            }
+        }
+        let count = Float(max(w * h, 1))
+        let share = (sum.0 / count, sum.1 / count, sum.2 / count)
+        func sceneRect(_ box: (minX: Int, minY: Int, maxX: Int, maxY: Int)) -> CGRect? {
+            guard box.maxX >= box.minX, box.maxY >= box.minY else { return nil }
+            let sx = e.width / sr.width, sy = e.height / sr.height, margin: CGFloat = 48
+            return CGRect(x: e.minX + CGFloat(box.minX) * sx - margin, y: e.minY + CGFloat(box.minY) * sy - margin,
+                          width: CGFloat(box.maxX - box.minX + 1) * sx + 2 * margin,
+                          height: CGFloat(box.maxY - box.minY + 1) * sy + 2 * margin).integral.intersection(e)
+        }
 
         func toScene(_ img: CIImage) -> CIImage {
             img.clampedToExtent().samplingLinear()
@@ -140,7 +173,8 @@ extension Developer {
             eyes = eyes.map { spot.applyingFilter("CIMaximumCompositing", parameters: [kCIInputBackgroundImageKey: $0]).cropped(to: sr) } ?? spot
         }
         let parts = SceneParts(mask: toScene(feathered), eyes: eyes.map { toScene(materialize($0, extent: sr)) },
-                               skinShare: share.0, skyShare: share.1, flatShare: share.2, faces: faces, neural: neural)
+                               skinShare: share.0, skyShare: share.1, flatShare: share.2,
+                               cleanRect: sceneRect(cleanBox), skyRect: sceneRect(skyBox), faces: faces, neural: neural)
         dlog("Cena inteligente: pele \(Int(share.0 * 100))% · céu \(Int(share.1 * 100))% · liso \(Int(share.2 * 100))% · " +
              "rostos \(faces) · Neural Engine \(neural ? "sim" : "não"): \(Diagnostics.ms(since: t0))")
         return parts
@@ -164,19 +198,32 @@ extension Developer {
             let x = min(max((noise - 0.0012) / (0.004 - 0.0012), 0), 1)
             let q = CGFloat(x * x * (3 - 2 * x))
             dlog(String(format: "Cena inteligente: ruído %.4f · limpeza %.2f", noise, Double(q)))
-            if q > 0.02 {
+            // Foto limpa: nada a limpar (só o grão sai da pele e do céu, no filme)
+            guard q > 0.02 else { return eyesSharpened(out, parts: parts) }
+            // Limpeza só no retângulo de cada parte; fora dele a foto fica como está
+            func region(_ cleaned: CIImage, _ rect: CGRect?) -> CIImage? {
+                guard let rect, !rect.isEmpty else { return nil }
+                return cleaned.cropped(to: rect).composited(over: out).cropped(to: e)
+            }
+            if parts.skinShare + parts.flatShare > 0.003,
+               let clean = region(lumaDenoise(image.cropped(to: parts.cleanRect ?? e), strength: 1.0, noise: noise), parts.cleanRect) {
                 // Pele e liso: tira o chuvisco abaixo do ruído medido; poro, barba e sobrancelha passam
-                let clean = lumaDenoise(image, strength: 1.0, noise: noise)
                 out = clean.applyingFilter("CIBlendWithMask", parameters: [
                     kCIInputBackgroundImageKey: out, kCIInputMaskImageKey: weighted(0.85 * q, 0, 0.5 * q)]).cropped(to: e)
             }
-            if parts.skyShare > 0.003 {
+            if parts.skyShare > 0.003, let skyRect = parts.skyRect,
+               let sky = region(nightDenoise(lumaDenoise(image.cropped(to: skyRect), strength: 1.6, noise: noise), strength: 0.5), skyRect) {
                 // Céu: brilho e cor bem limpos (céu não tem detalhe fino que valha o chuvisco)
-                let sky = nightDenoise(lumaDenoise(image, strength: 1.6, noise: noise), strength: 0.5)
                 out = sky.applyingFilter("CIBlendWithMask", parameters: [
-                    kCIInputBackgroundImageKey: out, kCIInputMaskImageKey: weighted(0, 0.35 + 0.65 * q, 0)]).cropped(to: e)
+                    kCIInputBackgroundImageKey: out, kCIInputMaskImageKey: weighted(0, q, 0)]).cropped(to: e)
             }
         }
+        return eyesSharpened(out, parts: parts)
+    }
+
+    private static func eyesSharpened(_ image: CIImage, parts: SceneParts) -> CIImage {
+        let e = image.extent
+        var out = image
         if let eyes = parts.eyes {
             let radius = 1.0 * min(1.5, max(1, max(e.width, e.height) / 4032))
             let sharp = out.applyingFilter("CIUnsharpMask", parameters: [kCIInputRadiusKey: radius, kCIInputIntensityKey: 0.35])
@@ -186,6 +233,15 @@ extension Developer {
         }
         return out
     }
+
+    /// O `render(toBitmap:)` grava a linha de cima primeiro? (Core Image tem a origem embaixo; testado uma vez)
+    private static let firstBitmapRowIsTop: Bool = {
+        let white = CIImage(color: CIColor(red: 1, green: 1, blue: 1)).cropped(to: CGRect(x: 0, y: 1, width: 1, height: 1))
+        let probe = white.composited(over: CIImage(color: CIColor(red: 0, green: 0, blue: 0)).cropped(to: CGRect(x: 0, y: 0, width: 1, height: 1)))
+        var px = [Float](repeating: 0, count: 8)
+        gpu.render(probe, toBitmap: &px, rowBytes: 16, bounds: CGRect(x: 0, y: 0, width: 1, height: 2), format: .RGBAf, colorSpace: nil)
+        return px[0] > 0.5
+    }()
 
     private static func areaMean(_ image: CIImage, _ rect: CGRect) -> Float {
         let m = channelMeans(image, rect)
