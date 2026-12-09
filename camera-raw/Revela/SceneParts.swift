@@ -70,9 +70,16 @@ extension Developer {
         let t0 = CFAbsoluteTimeGetCurrent()
         let k = min(1, 768 / max(e.width, e.height))
         let sr = CGRect(x: 0, y: 0, width: (e.width * k).rounded(), height: (e.height * k).rounded())
-        let shrunk = materialize(scene.clampedToExtent()
-            .transformed(by: CGAffineTransform(translationX: -e.minX, y: -e.minY))
-            .applyingFilter("CILanczosScaleTransform", parameters: [kCIInputScaleKey: k, kCIInputAspectRatioKey: 1])
+        // Em dois passos: amostragem simples até 2× o tamanho final, depois Lanczos. O Lanczos direto de 48–50 MP para 768 px
+        // pedia a foto inteira de uma vez à GPU (sem memória no laboratório: a foto de 50 MP falhava)
+        let k1 = min(1, 2 * k)
+        let mid = CGRect(x: 0, y: 0, width: (e.width * k1).rounded(), height: (e.height * k1).rounded())
+        let coarse = materialize(scene.clampedToExtent()
+            .transformed(by: CGAffineTransform(translationX: -e.minX, y: -e.minY)
+                .concatenating(CGAffineTransform(scaleX: k1, y: k1)), highQualityDownsample: false)
+            .cropped(to: mid), extent: mid)
+        let shrunk = materialize(coarse.clampedToExtent()
+            .applyingFilter("CILanczosScaleTransform", parameters: [kCIInputScaleKey: k / k1, kCIInputAspectRatioKey: 1])
             .cropped(to: sr), extent: sr)
         // Brilho normalizado (meio da cena em ~0,18): a cor e a textura têm a mesma régua em foto clara ou escura
         let mean = areaMean(shrunk, sr)
@@ -193,9 +200,9 @@ extension Developer {
         }
         if parts.skinShare + parts.skyShare + parts.flatShare > 0.003 {
             let noise = measuredNoise(image)
-            // Quanto limpar pelo ruído medido: foto limpa (0,0003–0,0011 no laboratório) não perde detalhe fino nenhum.
+            // Quanto limpar pelo ruído medido: foto limpa ou pouco ruidosa (até 0,0027 no laboratório) não perde detalhe fino.
             // A cópia pequena não vê o detalhe de 1 px: sem esse freio, "liso" apagava a textura fina da foto de dia
-            let x = min(max((noise - 0.0012) / (0.004 - 0.0012), 0), 1)
+            let x = min(max((noise - 0.0025) / (0.006 - 0.0025), 0), 1)
             let q = CGFloat(x * x * (3 - 2 * x))
             dlog(String(format: "Cena inteligente: ruído %.4f · limpeza %.2f", noise, Double(q)))
             // Foto limpa: nada a limpar (só o grão sai da pele e do céu, no filme)
