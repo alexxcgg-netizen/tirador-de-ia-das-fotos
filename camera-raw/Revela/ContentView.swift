@@ -1456,6 +1456,8 @@ struct ContentView: View {
                         }
                         Toggle("Proteger a pele nos filmes fortes", isOn: $camera.skinProtection)
                             .font(.subheadline)
+                        Toggle("Cena inteligente: pele sem grão, céu liso, olhos nítidos", isOn: $camera.smartScene)
+                            .font(.subheadline)
                     }
                     .padding(14)
                     .background(RoundedRectangle(cornerRadius: 14).fill(Color.white.opacity(0.07)))

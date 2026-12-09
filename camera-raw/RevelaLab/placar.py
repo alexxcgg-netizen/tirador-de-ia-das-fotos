@@ -823,10 +823,49 @@ def _textura(root, log):
     check(area, metas[3][0], f"{w}×{h}", w == 1024 and h == 1024, metas[3][1])
 
 
+def _cena(root, log):
+    """P13: Cena inteligente numa paisagem com céu (ISO 640 + grão do Portra), com e sem."""
+    area = "CENA INTELIGENTE"
+    metas = [("céu: chuvisco fino com ÷ sem", "≤ 0,70"),
+             ("detalhe fora das partes (capim, árvore) com ÷ sem", "0,92–1,08"),
+             ("céu achado na paisagem", "≥ 5%"),
+             ("pele falsa na paisagem sem pessoa", "≤ 1%")]
+    d = os.path.join(root, "cena")
+    f = {k: os.path.join(d, f"{k}.png") for k in ("sem", "com", "mascara")}
+    if not all(os.path.exists(v) for v in f.values()):
+        return _sem(area, metas)
+    rd = lambda p: np.asarray(Image.open(p).convert("RGB"), np.float64) / 255.0
+    sem, com, m = rd(f["sem"]), rd(f["com"]), rd(f["mascara"])
+    lum = lambda x: x @ np.array([0.2126, 0.7152, 0.0722])
+
+    def detail(x):
+        y = lum(x)
+        p = np.pad(y, 1, mode="edge")
+        box = sum(p[i:i + y.shape[0], j:j + y.shape[1]] for i in range(3) for j in range(3)) / 9
+        return y - box
+    ds, dc = detail(sem), detail(com)
+    sky = m[..., 1] > 0.8
+    out = m.max(axis=-1) < 0.1
+    if sky.sum() > 1000:
+        r = float(dc[sky].std() / max(ds[sky].std(), 1e-9))
+        check(area, metas[0][0], f"{r:.2f}", r <= 0.70, metas[0][1])
+    else:
+        check(area, metas[0][0], "sem céu", False, metas[0][1])
+    if out.sum() > 1000:
+        r = float(np.abs(dc[out]).mean() / max(np.abs(ds[out]).mean(), 1e-9))
+        check(area, metas[1][0], f"{r:.2f}", 0.92 <= r <= 1.08, metas[1][1])
+    else:
+        check(area, metas[1][0], "sem área de fora", False, metas[1][1])
+    sky_share = float((m[..., 1] > 0.5).mean())
+    skin_share = float((m[..., 0] > 0.5).mean())
+    check(area, metas[2][0], f"{sky_share * 100:.0f}%", sky_share >= 0.05, metas[2][1])
+    check(area, metas[3][0], f"{skin_share * 100:.1f}%", skin_share <= 0.01, metas[3][1])
+
+
 def prevencao(root):
     log = _log_text(root)
     for fn in (_geometria, _longa, _panorama, _estrelas, _estrelas_chao, _estrelas_polo, _media, _foco, _foco_respiracao,
-               _foto_consistencia, _noite_ruim, _fantasmas, _lua, _estourado, _textura):
+               _foto_consistencia, _noite_ruim, _fantasmas, _lua, _estourado, _textura, _cena):
         try:
             fn(root, log)
         except Exception as e:  # um teste com saída estranha não derruba o placar: vira FALTA com o erro

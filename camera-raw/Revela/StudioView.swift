@@ -37,6 +37,7 @@ final class StudioModel: ObservableObject {
     /// Ajustes de luz, cor, horizonte e recorte (antes do filme).
     @Published var adjust = Developer.Adjust() { didSet { refresh() } }
     var skinProtection = true
+    var smartScene = true
 
     /// Comparar: um segundo filme (B) mostrado lado a lado com o atual (A).
     struct Choice: Equatable {
@@ -66,6 +67,7 @@ final class StudioModel: ObservableObject {
                                aspect: aspect ?? .r43, mirror: mirror)
         o.originalAspect = aspect == nil
         o.skinProtection = skinProtection
+        o.smartScene = smartScene
         return o
     }
 
@@ -101,6 +103,7 @@ final class StudioModel: ObservableObject {
         amount = camera.lookAmount
         grain = camera.grainAmount
         skinProtection = camera.skinProtection
+        smartScene = camera.smartScene
         suspendRefresh = false
     }
 

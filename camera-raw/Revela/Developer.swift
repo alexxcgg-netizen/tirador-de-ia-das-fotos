@@ -552,6 +552,8 @@ struct DevelopOptions {
     var originalAspect = false
     /// Pele protegida nos filmes fortes.
     var skinProtection = true
+    /// Cena inteligente (Neural Engine): pele limpa e quase sem grão, céu liso, olhos nítidos.
+    var smartScene = true
     /// Exposição para RAW: a foto foi exposta mais clara de propósito; a revelação desconta (em paradas).
     var exposureOffset: Float = 0
     /// Sem halo/brilho nas luzes (foto revelada em faixas, onde o brilho não teria a foto inteira).
@@ -917,7 +919,7 @@ enum Developer {
     }
 
     /// Recorte (zoom e proporção), espelho e look. Devolve também o recorte usado, em coordenadas da cena.
-    static func developed(_ scene: CIImage, options: DevelopOptions) -> (CIImage, CGRect) {
+    static func developed(_ scene: CIImage, options: DevelopOptions, cacheParts: Bool = false) -> (CIImage, CGRect) {
         let rect = options.cropRect(in: scene.extent)
         var cropped = scene.cropped(to: rect)
             .transformed(by: CGAffineTransform(translationX: -rect.minX, y: -rect.minY))
@@ -930,12 +932,23 @@ enum Developer {
         if options.starPoints > 0, !options.noGlow {
             cropped = dayStar(cropped, points: options.starPoints, exposure: params.exposure, hdr: options.hdrCompress)
         }
-        return (grade(cropped, look: params, zebra: false).settingProperties(scene.properties), rect)
+        // Cena inteligente: no enquadramento final (recorte e espelho já feitos, as máscaras batem com a foto)
+        var grainCut: CIImage?
+        if options.smartScene, min(rect.width, rect.height) >= 256 {
+            let parts = cacheParts
+                ? cachedSceneParts(cropped, source: scene, key: "\(rect)-\(options.mirror)")
+                : sceneParts(cropped)
+            if let parts {
+                cropped = smartTreat(cropped, parts: parts)
+                if params.grain > 0.001 { grainCut = parts.grainCut }
+            }
+        }
+        return (grade(cropped, look: params, zebra: false, grainCut: grainCut).settingProperties(scene.properties), rect)
     }
 
     /// Versão pequena revelada, para mostrar na tela (Revelar de novo).
     static func render(_ scene: CIImage, options: DevelopOptions) -> UIImage? {
-        let (graded, _) = developed(scene, options: options)
+        let (graded, _) = developed(scene, options: options, cacheParts: true)
         guard let cg = gpu.createCGImage(graded, from: graded.extent, format: .RGBA8, colorSpace: displayP3) else { return nil }
         return UIImage(cgImage: cg)
     }
@@ -1087,14 +1100,21 @@ enum Developer {
     }
 
     /// Halation/bloom + o kernel do look.
-    private static func grade(_ scene: CIImage, look p: LookParams, zebra: Bool) -> CIImage {
+    private static func grade(_ scene: CIImage, look p: LookParams, zebra: Bool, grainCut: CIImage? = nil) -> CIImage {
         guard let toneKernel else { return scene }
         let glowing = addGlow(to: scene, look: p)
         let size = CGFloat(p.grainSize)
-        let grainNoise = grainTexture
+        var grainNoise = grainTexture
             .transformed(by: CGAffineTransform(translationX: .random(in: 0...1024), y: .random(in: 0...1024)))
             .transformed(by: CGAffineTransform(scaleX: size, y: size))
         let e = scene.extent
+        if let grainCut {
+            // Grão menor onde a cena inteligente pede (pele, céu, liso): o ruído vai para o cinza do meio da textura
+            // (mesmo cinza da base dela), que no kernel é "sem grão"
+            let middle = CIImage(color: CIColor(red: 0.5, green: 0.5, blue: 0.5)).cropped(to: e)
+            grainNoise = middle.applyingFilter("CIBlendWithMask", parameters: [
+                kCIInputBackgroundImageKey: grainNoise.cropped(to: e), kCIInputMaskImageKey: grainCut]).cropped(to: e)
+        }
         let arguments: [Any] = [
             glowing, grainNoise,
             p.exposure, p.saturation * tuning.saturation, p.mono, p.toe * tuning.toeScale, p.contrast, p.grain,

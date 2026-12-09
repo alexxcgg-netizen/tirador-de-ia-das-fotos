@@ -878,9 +878,15 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
         return text.replacingOccurrences(of: ".0", with: "").replacingOccurrences(of: ".", with: ",") + "×"
     }
 
+    /// Cena inteligente (Neural Engine): pele limpa e quase sem grão, céu liso, olhos nítidos.
+    @Published var smartScene = UserDefaults.standard.object(forKey: "smartScene") as? Bool ?? true {
+        didSet { defaults.set(smartScene, forKey: "smartScene") }
+    }
+
     var developOptions: DevelopOptions {
         var o = DevelopOptions(look: look, custom: customLook, amount: lookAmount, grain: grainAmount, zoom: crop, aspect: aspect, mirror: mirror)
         o.skinProtection = skinProtection
+        o.smartScene = smartScene
         o.steady = isSteady
         // ETTR: a câmera expôs mais claro; a revelação volta para a exposição que você escolheu
         if ettrActive { o.exposureOffset = evBias - ettrBias }

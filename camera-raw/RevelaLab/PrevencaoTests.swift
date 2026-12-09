@@ -1403,6 +1403,36 @@ final class PrevencaoTests: XCTestCase {
     /// TEXTURA: a mesma cena com e sem um degradê de luz forte (4× de um lado ao outro + canto escuro) pelo pacote PBR do
     /// app (lado 1024 para ser rápido). O placar mede: o degradê some (albedo com ÷ sem degradê, em grande escala), a
     /// emenda da textura repetida some (borda ÷ miolo), os dois normais são o mesmo com o verde invertido e o tamanho.
+    /// P13: Cena inteligente. Paisagem com céu (do 1º RAW), ruído de ISO 640 e grão do Portra: com ela o céu fica liso e o
+    /// detalhe fora das partes (capim, árvore) não muda; sem pessoa, nada vira pele.
+    func testP13CenaInteligente() {
+        guard let url = firstRaw(), let base = scene(url, width: 1600, height: 1200) else { return }
+        let e = base.extent
+        let noisy = Developer.materialize(Developer.add(base, sensorNoise(e, seed: 1300, amplitude: 0.03)).cropped(to: e), extent: e)
+            .settingProperties(isoProps(640))
+        if let parts = Developer.sceneParts(noisy) {
+            savePNG(parts.mask, "cena/mascara")
+            dlog("CENA partes: pele \(String(format: "%.3f", parts.skinShare)) · céu \(String(format: "%.3f", parts.skyShare)) · " +
+                 "liso \(String(format: "%.3f", parts.flatShare)) · rostos \(parts.faces) · Neural Engine \(parts.neural ? "sim" : "não")")
+        } else {
+            dlog("❌ CENA: sem partes")
+        }
+        for (label, smart) in [("sem", false), ("com", true)] {
+            var o = options(.portra)
+            o.grain = 1
+            o.smartScene = smart
+            let captured = feed([noisy], appleNR: true)
+            defer { Developer.decodeOverride = nil }
+            let t0 = CFAbsoluteTimeGetCurrent()
+            guard let img = image(Developer.develop(captured[0], options: o)) else {
+                dlog("❌ CENA \(label): sem saída")
+                continue
+            }
+            savePNG(img, "cena/\(label)")
+            dlog("CENA \(label): \(Diagnostics.ms(since: t0))")
+        }
+    }
+
     func testP12Textura() {
         guard let url = firstRaw(), let truth = scene(url, width: 1600, height: 1600) else { return }
         let e = truth.extent

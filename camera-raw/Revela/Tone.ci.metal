@@ -948,5 +948,34 @@ namespace coreimage {
         float w = pow(r, power);
         return float4(w, w, w, 1.0f);
     }
+    // Cena inteligente: |detalhe de brilho| (cena já normalizada, codificada como na tela)
+    float4 revelaDetail(sample_t s, sample_t soft) {
+        float a = dot(pow(clamp(s.rgb, 0.0f, 1.0f), float3(1.0f / 2.2f)), float3(0.299f, 0.587f, 0.114f));
+        float b = dot(pow(clamp(soft.rgb, 0.0f, 1.0f), float3(1.0f / 2.2f)), float3(0.299f, 0.587f, 0.114f));
+        float v = abs(a - b);
+        return float4(v, v, v, 1.0f);
+    }
+
+    // Cena inteligente: r = pele (cor de pele DENTRO da pessoa do Neural Engine), g = céu (azul ou nublado claro, liso,
+    // na parte de cima, fora da pessoa), b = área lisa (fora da pessoa e do céu). geo: x, y, largura, altura
+    float4 revelaParts(sample_t s, sample_t tex, sample_t person, float4 geo, destination dest) {
+        float3 c = pow(clamp(s.rgb, 0.0f, 1.0f), float3(1.0f / 2.2f));
+        float y = dot(c, float3(0.299f, 0.587f, 0.114f));
+        float cb = (c.b - y) * 0.564f + 0.5f;
+        float cr = (c.r - y) * 0.713f + 0.5f;
+        float2 d = float2((cr - 0.585f) / 0.07f, (cb - 0.415f) / 0.08f);
+        float skinColor = (1.0f - smoothstep(0.6f, 1.0f, length(d))) * smoothstep(0.08f, 0.2f, y)
+                        * (1.0f - smoothstep(0.92f, 0.99f, y));
+        float p = smoothstep(0.35f, 0.75f, person.r);
+        float skin = skinColor * p;
+        float smo = 1.0f - smoothstep(0.008f, 0.03f, tex.r);
+        float h = (dest.coord().y - geo.y) / max(geo.w, 1.0f);
+        float top = smoothstep(0.35f, 0.65f, h);
+        float blue = smoothstep(0.51f, 0.56f, cb) * smoothstep(0.25f, 0.4f, y);
+        float overcast = smoothstep(0.6f, 0.8f, y) * (1.0f - smoothstep(0.03f, 0.06f, length(float2(cb, cr) - 0.5f)));
+        float sky = max(blue, overcast) * smo * top * (1.0f - p);
+        float flatArea = smo * (1.0f - p) * (1.0f - sky);
+        return float4(skin, sky, flatArea, 1.0f);
+    }
 }
 }
