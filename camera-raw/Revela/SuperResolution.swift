@@ -357,6 +357,8 @@ extension Developer {
         opts.originalAspect = true
         // O brilho em volta das luzes é calculado na foto inteira e aqui ela é revelada em faixas: fica de fora
         opts.noGlow = true
+        // A cena inteligente olha a foto inteira (céu em cima, pessoa): em faixas cada uma acharia partes diferentes (emenda)
+        opts.smartScene = false
         let properties = reference.properties
 
         // 4) Foto gigante revelada em faixas, cada uma desconvoluída (desfaz o borrão da lente e da ampliação)
