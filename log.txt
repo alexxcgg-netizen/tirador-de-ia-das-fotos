@@ -1,0 +1,77 @@
+Tons locais: luz média -2.03 EV · força 0.15
+Tons locais: ajuste de luz -0.15 EV
+HDR: 3 quadros (-2 +0 +2 EV) · 1512×2016
+Quadro deslocado -0, -0 px
+Quadro deslocado 0, -0 px
+Tons locais: luz média -2.02 EV · força 0.38
+HDR revelado: 3632 ms
+iphone12pro HDR: 4840 ms
+Tons locais: luz média -2.03 EV · força 0.15
+Tons locais: ajuste de luz -0.15 EV
+HDR: 3 quadros (-2 +0 +2 EV) · 1512×2016
+Quadro deslocado -0, -0 px
+Quadro deslocado 0, -0 px
+Tons locais: luz média -2.02 EV · força 0.38
+HDR revelado: 2171 ms
+Tons locais: luz média -3.35 EV · força 0.15
+Tons locais: ajuste de luz +0.05 EV
+HDR: 3 quadros (-2 +0 +2 EV) · 2016×1512
+Quadro deslocado 0, 0 px
+Quadro deslocado -0, -0 px
+Tons locais: luz média -3.34 EV · força 0.38
+HDR revelado: 2320 ms
+iphonexs HDR: 2442 ms
+Tons locais: luz média -3.38 EV · força 0.15
+Tons locais: ajuste de luz +0.06 EV
+HDR: 3 quadros (-2 +0 +2 EV) · 2016×1512
+Quadro deslocado 0, 0 px
+Quadro deslocado -0, -0 px
+Tons locais: luz média -3.37 EV · força 0.38
+HDR revelado: 2389 ms
+Tons locais: luz média -2.82 EV · força 0.15
+Tons locais: ajuste de luz -0.03 EV
+HDR: 3 quadros (-2 +0 +2 EV) · 4072×3064
+Quadro deslocado -0, 0 px
+Quadro deslocado 0, -0 px
+Tons locais: luz média -2.80 EV · força 0.38
+HDR revelado: 7054 ms
+pixel8pro HDR: 7353 ms
+Tons locais: luz média -2.82 EV · força 0.15
+Tons locais: ajuste de luz -0.03 EV
+HDR: 3 quadros (-2 +0 +2 EV) · 4072×3064
+Quadro deslocado -0, 0 px
+Quadro deslocado 0, -0 px
+Tons locais: luz média -2.80 EV · força 0.38
+HDR revelado: 6929 ms
+Tons locais: luz média -3.21 EV · força 0.15
+Tons locais: ajuste de luz +0.03 EV
+Tons locais: luz média -3.21 EV · força 0.15
+Tons locais: ajuste de luz +0.03 EV
+Empilhando 8 quadros (média) · 720×540 · memória livre 0 MB
+Super resolução: foto 2 · 16/16 pedaços · desloca -0.37, -0.22 px · giro 0.002° · região até 0.03 px · sobra 0.02 px
+Super resolução: foto 3 · 16/16 pedaços · desloca 0.39, -0.32 px · giro 0.003° · região até 0.03 px · sobra 0.02 px
+Super resolução: foto 4 · 16/16 pedaços · desloca -0.27, 0.45 px · giro 0.002° · região até 0.03 px · sobra 0.02 px
+Super resolução: foto 5 · 16/16 pedaços · desloca 0.30, 0.25 px · giro 0.002° · região até 0.03 px · sobra 0.03 px
+Super resolução: foto 6 · 16/16 pedaços · desloca -0.47, -0.42 px · giro 0.003° · região até 0.03 px · sobra 0.02 px
+Super resolução: foto 7 · 16/16 pedaços · desloca 0.19, -0.52 px · giro 0.003° · região até 0.03 px · sobra 0.03 px
+Super resolução: foto 8 · 16/16 pedaços · desloca -0.17, 0.35 px · giro 0.002° · região até 0.03 px · sobra 0.02 px
+Alinhamento: 20567 ms
+MÉDIA: nitidez 0.37 devolve o que o encaixe com fração de pixel amoleceu
+Tons locais: luz média -3.21 EV · força 0.15
+Tons locais: ajuste de luz +0.03 EV
+Empilhamento + revelação: 21275 ms · memória livre 0 MB
+MÉDIA nitidez: 8 fotos em 21649 ms
+Empilhando 8 quadros (média) · 720×540 · memória livre 0 MB
+Super resolução: foto 2 · 16/16 pedaços · desloca -0.37, -0.22 px · giro 0.003° · região até 0.03 px · sobra 0.03 px
+Super resolução: foto 3 · 16/16 pedaços · desloca 0.39, -0.32 px · giro 0.003° · região até 0.03 px · sobra 0.02 px
+Super resolução: foto 4 · 16/16 pedaços · desloca -0.28, 0.44 px · giro 0.002° · região até 0.03 px · sobra 0.03 px
+Super resolução: foto 5 · 16/16 pedaços · desloca 0.30, 0.25 px · giro 0.002° · região até 0.03 px · sobra 0.04 px
+Super resolução: foto 6 · 16/16 pedaços · desloca -0.47, -0.42 px · giro 0.003° · região até 0.03 px · sobra 0.03 px
+Super resolução: foto 7 · 16/16 pedaços · desloca 0.18, -0.52 px · giro 0.003° · região até 0.03 px · sobra 0.03 px
+Super resolução: foto 8 · 16/16 pedaços · desloca -0.17, 0.34 px · giro 0.002° · região até 0.03 px · sobra 0.03 px
+Alinhamento: 7444 ms
+MÉDIA: nitidez 0.37 devolve o que o encaixe com fração de pixel amoleceu
+Tons locais: luz média -3.21 EV · força 0.15
+Tons locais: ajuste de luz +0.03 EV
+Empilhamento + revelação: 8065 ms · memória livre 0 MB
+MÉDIA ruido: 8 fotos em 8467 ms
