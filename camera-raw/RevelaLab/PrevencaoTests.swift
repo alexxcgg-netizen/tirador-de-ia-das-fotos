@@ -1038,7 +1038,8 @@ final class PrevencaoTests: XCTestCase {
             let withNoise = Developer.add(low, sensorNoise(le, seed: 700 + i, amplitude: 0.03)).cropped(to: le)
             noisy.append(Developer.materialize(withNoise, extent: le).settingProperties(props))
         }
-        let o = options()
+        var o = options()
+        o.smartScene = false  // mede a junção: a Cena inteligente limparia mais a foto única (justo dos dois lados)
         // Régua e foto única pela mesma revelação que a MÉDIA usa no fim (multiFrameEnhanced com o ISO de 8 fotos + finish; a
         // foto única com o ISO dela), as duas com a mesma pré-visualização: a diferença entre elas é só o ruído
         if let ideal = asMerged(clean[0], frames: shifts.count, preview: clean[0], props: props, options: o) { savePNG(ideal, "media/ideal") }

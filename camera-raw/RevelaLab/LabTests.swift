@@ -473,6 +473,7 @@ final class LabTests: XCTestCase {
             }
             var o = options(.neutro)
             o.originalAspect = true
+            o.smartScene = false  // mede o HDR: a Cena inteligente limparia mais a foto normal (justo dos dois lados)
             save(Developer.developed(Developer.enhanced(frames[1]), options: o).0, "hdr/\(name)_0_foto_normal", maxSide: 1200)
             let t0 = CFAbsoluteTimeGetCurrent()
             var ho = o
