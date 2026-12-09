@@ -198,31 +198,38 @@ extension Developer {
                 "inputBiasVector": CIVector(x: 0, y: 0, z: 0, w: 1),
             ]).cropped(to: e)
         }
-        if parts.skinShare + parts.skyShare + parts.flatShare > 0.003 {
+        if parts.skinShare + parts.flatShare > 0.003 {
             let noise = measuredNoise(image)
             // Quanto limpar pelo ruído medido: foto limpa ou pouco ruidosa (até 0,0027 no laboratório) não perde detalhe fino.
             // A cópia pequena não vê o detalhe de 1 px: sem esse freio, "liso" apagava a textura fina da foto de dia
             let x = min(max((noise - 0.0025) / (0.006 - 0.0025), 0), 1)
             let q = CGFloat(x * x * (3 - 2 * x))
             dlog(String(format: "Cena inteligente: ruído %.4f · limpeza %.2f", noise, Double(q)))
-            // Foto limpa: nada a limpar (só o grão sai da pele e do céu, no filme)
-            guard q > 0.02 else { return eyesSharpened(out, parts: parts) }
-            // Limpeza só no retângulo de cada parte; fora dele a foto fica como está
+            // Limpeza só no retângulo de cada parte; fora dele a foto fica como está. Foto limpa: nada (só o grão sai, no filme)
             func region(_ cleaned: CIImage, _ rect: CGRect?) -> CIImage? {
                 guard let rect, !rect.isEmpty else { return nil }
                 return cleaned.cropped(to: rect).composited(over: out).cropped(to: e)
             }
-            if parts.skinShare + parts.flatShare > 0.003,
+            if q > 0.02, parts.skinShare + parts.flatShare > 0.003,
                let clean = region(lumaDenoise(image.cropped(to: parts.cleanRect ?? e), strength: 1.0, noise: noise), parts.cleanRect) {
                 // Pele e liso: tira o chuvisco abaixo do ruído medido; poro, barba e sobrancelha passam
                 out = clean.applyingFilter("CIBlendWithMask", parameters: [
                     kCIInputBackgroundImageKey: out, kCIInputMaskImageKey: weighted(0.85 * q, 0, 0.5 * q)]).cropped(to: e)
             }
-            if parts.skyShare > 0.003, let skyRect = parts.skyRect,
-               let sky = region(nightDenoise(lumaDenoise(image.cropped(to: skyRect), strength: 1.6, noise: noise), strength: 0.5), skyRect) {
-                // Céu: brilho e cor bem limpos (céu não tem detalhe fino que valha o chuvisco)
+        }
+        // Céu: o ruído medido no PRÓPRIO céu (liso, a medida é limpa) decide. Sem detalhe fino a perder, limpa com menos
+        // ruído que a pele e o liso (o centro da foto, com água e árvore, dizia "limpa" com o céu chuviscado)
+        if parts.skyShare > 0.003, let skyRect = parts.skyRect {
+            let skyOnly = image.cropped(to: skyRect)
+            let skyNoise = measuredNoise(skyOnly)
+            let xs = min(max((skyNoise - 0.0006) / (0.002 - 0.0006), 0), 1)
+            let qs = CGFloat(xs * xs * (3 - 2 * xs))
+            dlog(String(format: "Cena inteligente: ruído do céu %.4f · limpeza %.2f", skyNoise, Double(qs)))
+            if qs > 0.02 {
+                let cleaned = nightDenoise(lumaDenoise(skyOnly, strength: 1.6, noise: skyNoise), strength: 0.5)
+                let sky = cleaned.cropped(to: skyRect).composited(over: out).cropped(to: e)
                 out = sky.applyingFilter("CIBlendWithMask", parameters: [
-                    kCIInputBackgroundImageKey: out, kCIInputMaskImageKey: weighted(0, q, 0)]).cropped(to: e)
+                    kCIInputBackgroundImageKey: out, kCIInputMaskImageKey: weighted(0, qs, 0)]).cropped(to: e)
             }
         }
         return eyesSharpened(out, parts: parts)
